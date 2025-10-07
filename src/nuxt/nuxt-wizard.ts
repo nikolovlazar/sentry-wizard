@@ -130,7 +130,7 @@ export async function runNuxtWizardWithTelemetry(
 
   await traceStep('configure-sdk', async () => {
     await addSDKModule(nuxtConfig, projectData, deploymentPlatform);
-    await createConfigFiles(selectedProject.keys[0].dsn.public);
+    await createConfigFiles(selectedProject.keys[0].dsn.public, options);
   });
 
   let shouldCreateExamplePage = false;

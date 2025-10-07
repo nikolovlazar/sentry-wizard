@@ -91,29 +91,37 @@ async function runRemixWizardWithTelemetry(
 
   const isTS = isUsingTypeScript();
   const viteConfig = findFile('vite.config');
-  const selectedFeatures = await featureSelectionPrompt([
+  const selectedFeatures = await featureSelectionPrompt(
+    [
+      {
+        id: 'performance',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Tracing',
+        )} to track the performance of your application?`,
+        enabledHint: 'recommended',
+      },
+      {
+        id: 'replay',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Session Replay',
+        )} to get a video-like reproduction of errors during a user session?`,
+        enabledHint: 'recommended, but increases bundle size',
+      },
+      {
+        id: 'logs',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Logs',
+        )} to send your application logs to Sentry?`,
+        enabledHint: 'recommended',
+      },
+    ] as const,
     {
-      id: 'performance',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Tracing',
-      )} to track the performance of your application?`,
-      enabledHint: 'recommended',
+      quiet: options.quiet,
+      enablePerformance: options.enablePerformance,
+      enableReplay: options.enableReplay,
+      enableLogs: options.enableLogs,
     },
-    {
-      id: 'replay',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Session Replay',
-      )} to get a video-like reproduction of errors during a user session?`,
-      enabledHint: 'recommended, but increases bundle size',
-    },
-    {
-      id: 'logs',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Logs',
-      )} to send your application logs to Sentry?`,
-      enabledHint: 'recommended',
-    },
-  ] as const);
+  );
 
   if (viteConfig) {
     await traceStep(

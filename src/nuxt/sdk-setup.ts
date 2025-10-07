@@ -31,6 +31,7 @@ import {
   getSentryConfigContents,
 } from './templates';
 import { type DeploymentPlatform, deploymentPlatforms } from './types';
+import type { WizardOptions } from '../utils/types';
 
 const possibleNuxtConfig = [
   'nuxt.config.js',
@@ -222,30 +223,41 @@ function showFallbackInstructions(
   );
 }
 
-export async function createConfigFiles(dsn: string) {
-  const selectedFeatures = await featureSelectionPrompt([
+export async function createConfigFiles(
+  dsn: string,
+  options?: WizardOptions,
+) {
+  const selectedFeatures = await featureSelectionPrompt(
+    [
+      {
+        id: 'performance',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Tracing',
+        )} to track the performance of your application?`,
+        enabledHint: 'recommended',
+      },
+      {
+        id: 'replay',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Session Replay',
+        )} to get a video-like reproduction of errors during a user session?`,
+        enabledHint: 'recommended, but increases bundle size',
+      },
+      {
+        id: 'logs',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Logs',
+        )} to send your application logs to Sentry?`,
+        enabledHint: 'recommended',
+      },
+    ] as const,
     {
-      id: 'performance',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Tracing',
-      )} to track the performance of your application?`,
-      enabledHint: 'recommended',
+      quiet: options?.quiet,
+      enablePerformance: options?.enablePerformance,
+      enableReplay: options?.enableReplay,
+      enableLogs: options?.enableLogs,
     },
-    {
-      id: 'replay',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Session Replay',
-      )} to get a video-like reproduction of errors during a user session?`,
-      enabledHint: 'recommended, but increases bundle size',
-    },
-    {
-      id: 'logs',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Logs',
-      )} to send your application logs to Sentry?`,
-      enabledHint: 'recommended',
-    },
-  ] as const);
+  );
 
   const typeScriptDetected = isUsingTypeScript();
 

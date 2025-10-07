@@ -86,15 +86,21 @@ async function runAppleWizardWithTelementry(
   });
 
   // Step - Feature Selection
-  const selectedFeatures = await featureSelectionPrompt([
+  const selectedFeatures = await featureSelectionPrompt(
+    [
+      {
+        id: 'logs',
+        prompt: `Do you want to enable ${chalk.bold(
+          'Logs',
+        )} to send your application logs to Sentry?`,
+        enabledHint: 'optional',
+      },
+    ],
     {
-      id: 'logs',
-      prompt: `Do you want to enable ${chalk.bold(
-        'Logs',
-      )} to send your application logs to Sentry?`,
-      enabledHint: 'optional',
+      quiet: options.quiet,
+      enableLogs: options.enableLogs,
     },
-  ]);
+  );
 
   // Step - Add Code Snippet
   injectCodeSnippet({

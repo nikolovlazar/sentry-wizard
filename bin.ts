@@ -165,19 +165,19 @@ const argv = yargs(hideBin(process.argv), process.cwd())
       type: 'boolean',
       describe: 'Enable performance monitoring/tracing',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'enable-replay': {
       type: 'boolean',
       describe: 'Enable session replay (web and mobile)',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'enable-logs': {
       type: 'boolean',
       describe: 'Enable log collection',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
 
     // Example code flags

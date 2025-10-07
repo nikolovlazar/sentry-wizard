@@ -177,6 +177,7 @@ without SvelteKit's builtin observability.`,
         },
         svelteConfig,
         setupForSvelteKitTracing,
+        options,
       ),
     );
   } catch (e: unknown) {
