@@ -17,6 +17,11 @@ import { WIZARD_VERSION } from '../../version';
 import { debug } from '../debug';
 import { type PackageDotJson, hasPackageInstalled } from '../package-json';
 import {
+  shouldPrompt,
+  getValueOrDefault,
+  QUIET_MODE_DEFAULTS,
+} from '../quiet-mode';
+import {
   type PackageManager,
   _detectPackageManger,
   packageManagers,
@@ -733,6 +738,8 @@ async function addCliConfigFileToGitIgnore(filename: string): Promise<void> {
  */
 export async function runPrettierIfInstalled(opts: {
   cwd: string | undefined;
+  quiet?: boolean;
+  runPrettier?: boolean;
 }): Promise<void> {
   return traceStep('run-prettier', async () => {
     if (!isInGitRepo({ cwd: opts.cwd })) {
@@ -761,13 +768,23 @@ export async function runPrettierIfInstalled(opts: {
       return;
     }
 
-    // prompt the user if they want to run prettier
-    const shouldRunPrettier = await abortIfCancelled(
-      clack.confirm({
-        message:
-          'Looks like you have Prettier in your project. Do you want to run it on your files?',
-      }),
-    );
+    // Check if we should prompt
+    let shouldRunPrettier: boolean;
+    if (shouldPrompt(opts.runPrettier, opts.quiet ?? false)) {
+      shouldRunPrettier = await abortIfCancelled(
+        clack.confirm({
+          message:
+            'Looks like you have Prettier in your project. Do you want to run it on your files?',
+        }),
+      );
+    } else {
+      shouldRunPrettier =
+        getValueOrDefault(
+          opts.runPrettier,
+          QUIET_MODE_DEFAULTS.runPrettier,
+          opts.quiet ?? false,
+        ) ?? false;
+    }
 
     if (!shouldRunPrettier) {
       return;
@@ -1558,70 +1575,132 @@ export async function createNewConfigFile(
 
 export async function askShouldCreateExamplePage(
   customRoute?: string,
+  options?: {
+    quiet?: boolean;
+    createExamplePage?: boolean;
+  },
 ): Promise<boolean> {
   const route = chalk.cyan(customRoute ?? '/sentry-example-page');
-  return traceStep('ask-create-example-page', () =>
-    abortIfCancelled(
-      clack.select({
-        message: `Do you want to create an example page ("${route}") to test your Sentry setup?`,
-        options: [
-          {
-            value: true,
-            label: 'Yes',
-            hint: 'Recommended - Check your git status before committing!',
-          },
-          { value: false, label: 'No' },
-        ],
-      }),
-    ),
+
+  if (shouldPrompt(options?.createExamplePage, options?.quiet ?? false)) {
+    return traceStep('ask-create-example-page', () =>
+      abortIfCancelled(
+        clack.select({
+          message: `Do you want to create an example page ("${route}") to test your Sentry setup?`,
+          options: [
+            {
+              value: true,
+              label: 'Yes',
+              hint: 'Recommended - Check your git status before committing!',
+            },
+            { value: false, label: 'No' },
+          ],
+          initialValue: false,
+        }),
+      ),
+    );
+  }
+
+  // Use flag value or default
+  return (
+    getValueOrDefault(
+      options?.createExamplePage,
+      QUIET_MODE_DEFAULTS.createExamplePage,
+      options?.quiet ?? false,
+    ) ?? false
   );
 }
 
-export async function askShouldCreateExampleComponent(): Promise<boolean> {
-  return traceStep('ask-create-example-component', () =>
-    abortIfCancelled(
-      clack.select({
-        message: `Do you want to create an example component to test your Sentry setup?`,
-        options: [
-          {
-            value: true,
-            label: 'Yes',
-            hint: 'Recommended - Check your git status before committing!',
-          },
-          { value: false, label: 'No' },
-        ],
-      }),
-    ),
+export async function askShouldCreateExampleComponent(options?: {
+  quiet?: boolean;
+  createExampleComponent?: boolean;
+}): Promise<boolean> {
+  if (shouldPrompt(options?.createExampleComponent, options?.quiet ?? false)) {
+    return traceStep('ask-create-example-component', () =>
+      abortIfCancelled(
+        clack.select({
+          message: `Do you want to create an example component to test your Sentry setup?`,
+          options: [
+            {
+              value: true,
+              label: 'Yes',
+              hint: 'Recommended - Check your git status before committing!',
+            },
+            { value: false, label: 'No' },
+          ],
+          initialValue: false,
+        }),
+      ),
+    );
+  }
+
+  return (
+    getValueOrDefault(
+      options?.createExampleComponent,
+      QUIET_MODE_DEFAULTS.createExampleComponent,
+      options?.quiet ?? false,
+    ) ?? false
   );
 }
 
 export async function featureSelectionPrompt<F extends ReadonlyArray<Feature>>(
   features: F,
+  options?: {
+    quiet?: boolean;
+    enablePerformance?: boolean;
+    enableReplay?: boolean;
+    enableLogs?: boolean;
+  },
 ): Promise<{ [key in F[number]['id']]: boolean }> {
   return traceStep('feature-selection', async () => {
     const selectedFeatures: Record<string, boolean> = {};
 
     for (const feature of features) {
-      const selected = await abortIfCancelled(
-        clack.select({
-          message: feature.prompt,
-          initialValue: true,
-          options: [
-            {
-              value: true,
-              label: 'Yes',
-              hint: feature.enabledHint,
-            },
-            {
-              value: false,
-              label: 'No',
-              hint: feature.disabledHint,
-            },
-          ],
-        }),
-      );
+      // Map feature.id to the corresponding flag
+      let flagValue: boolean | undefined;
+      if (feature.id === 'performance') {
+        flagValue = options?.enablePerformance;
+      } else if (feature.id === 'replay') {
+        flagValue = options?.enableReplay;
+      } else if (feature.id === 'logs') {
+        flagValue = options?.enableLogs;
+      }
 
-      selectedFeatures[feature.id] = selected;
+      // Check if we should prompt or use flag/default
+      if (shouldPrompt(flagValue, options?.quiet ?? false)) {
+        // Interactive mode: prompt user
+        const selected = await abortIfCancelled(
+          clack.select({
+            message: feature.prompt,
+            initialValue: true,
+            options: [
+              {
+                value: true,
+                label: 'Yes',
+                hint: feature.enabledHint,
+              },
+              {
+                value: false,
+                label: 'No',
+                hint: feature.disabledHint,
+              },
+            ],
+          }),
+        );
+        selectedFeatures[feature.id] = selected;
+      } else {
+        // Quiet mode or flag provided: use flag or default
+        const defaultValue =
+          feature.id === 'performance'
+            ? QUIET_MODE_DEFAULTS.enablePerformance
+            : feature.id === 'replay'
+            ? QUIET_MODE_DEFAULTS.enableReplay
+            : QUIET_MODE_DEFAULTS.enableLogs;
+
+        selectedFeatures[feature.id] =
+          getValueOrDefault(flagValue, defaultValue, options?.quiet ?? false) ??
+          false;
+      }
     }
 
     return selectedFeatures as { [key in F[number]['id']]: boolean };
