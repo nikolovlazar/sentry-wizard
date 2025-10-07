@@ -79,6 +79,142 @@ export type WizardOptions = {
    * If this is set, the wizard will ignore any git changes in the project and not prompt for confirmation.
    */
   ignoreGitChanges?: boolean;
+
+  // ===== NON-INTERACTIVE MODE FLAGS =====
+
+  /**
+   * Quiet mode flag - when enabled, the wizard will not prompt for user input
+   * and will use flag values or defaults instead.
+   */
+  quiet?: boolean;
+
+  // Feature selection
+  /**
+   * Enable performance monitoring/tracing.
+   * Default in quiet mode: true
+   */
+  enablePerformance?: boolean;
+
+  /**
+   * Enable session replay (web and mobile).
+   * Default in quiet mode: true
+   */
+  enableReplay?: boolean;
+
+  /**
+   * Enable log collection.
+   * Default in quiet mode: true
+   */
+  enableLogs?: boolean;
+
+  // Example code
+  /**
+   * Create example test page.
+   * Default in quiet mode: false
+   */
+  createExamplePage?: boolean;
+
+  /**
+   * Create example component.
+   * Default in quiet mode: false
+   */
+  createExampleComponent?: boolean;
+
+  // Platform configuration
+  /**
+   * Deployment platform selection (Nuxt only).
+   * Options: 'vercel', 'netlify', 'other'
+   * Default in quiet mode: 'other'
+   */
+  deploymentPlatform?: 'vercel' | 'netlify' | 'other';
+
+  /**
+   * Route Sentry requests through Next.js server (Next.js only).
+   * Default in quiet mode: false
+   */
+  enableTunnelRoute?: boolean;
+
+  /**
+   * Overwrite existing Sentry configuration files.
+   * Default in quiet mode: false
+   */
+  overwriteSentryConfig?: boolean;
+
+  // Mobile specific
+  /**
+   * Enable user feedback widget (React Native only).
+   * Default in quiet mode: false
+   */
+  enableFeedbackWidget?: boolean;
+
+  /**
+   * Run pod install for iOS (React Native only).
+   * Default in quiet mode: true
+   */
+  runPodInstall?: boolean;
+
+  /**
+   * Package manager to use for iOS.
+   * Options: 'spm', 'cocoapods'
+   * Default in quiet mode: 'spm'
+   */
+  packageManager?: 'spm' | 'cocoapods';
+
+  /**
+   * Configure Fastlane lane for iOS debug symbols upload.
+   * Default in quiet mode: false
+   */
+  configureFastlane?: boolean;
+
+  /**
+   * Path to app's build.gradle file (Android only).
+   */
+  appBuildGradle?: string;
+
+  // Build tools
+  /**
+   * Build tool or bundler to use for source maps.
+   * Options: 'angular', 'webpack', 'vite', 'rollup', 'esbuild', 'tsc',
+   *          'create-react-app', 'wrangler', 'sentry-cli', 'no-tool'
+   * Required when using source maps wizard in quiet mode.
+   */
+  buildTool?:
+    | 'angular'
+    | 'webpack'
+    | 'vite'
+    | 'rollup'
+    | 'esbuild'
+    | 'tsc'
+    | 'create-react-app'
+    | 'wrangler'
+    | 'sentry-cli'
+    | 'no-tool';
+
+  /**
+   * Skip version compatibility checks.
+   * Default in quiet mode: false
+   */
+  skipVersionChecks?: boolean;
+
+  /**
+   * SvelteKit tracing version override.
+   * Options: '>=2.31.0', '<2.31.0', 'auto'
+   * Default in quiet mode: 'auto'
+   */
+  sveltekitTracingVersion?: '>=2.31.0' | '<2.31.0' | 'auto';
+
+  // Dev experience
+  /**
+   * Run Prettier on modified files.
+   * Default in quiet mode: true
+   */
+  runPrettier?: boolean;
+
+  /**
+   * Configure MCP server integration.
+   * Default in quiet mode: false
+   */
+  configureMcp?: boolean;
 };
 
 export interface Feature {

@@ -156,6 +156,145 @@ const argv = yargs(hideBin(process.argv), process.cwd())
     },
     'xcode-project-dir': xcodeProjectDirOption,
     ...PRESELECTED_PROJECT_OPTIONS,
+
+    // ===== NON-INTERACTIVE MODE FLAGS =====
+    // All flags below are hidden until their implementation phase
+
+    // Feature selection flags
+    'enable-performance': {
+      type: 'boolean',
+      describe: 'Enable performance monitoring/tracing',
+      default: undefined,
+      hidden: true,
+    },
+    'enable-replay': {
+      type: 'boolean',
+      describe: 'Enable session replay (web and mobile)',
+      default: undefined,
+      hidden: true,
+    },
+    'enable-logs': {
+      type: 'boolean',
+      describe: 'Enable log collection',
+      default: undefined,
+      hidden: true,
+    },
+
+    // Example code flags
+    'create-example-page': {
+      type: 'boolean',
+      describe: 'Create example test page',
+      default: undefined,
+      hidden: true,
+    },
+    'create-example-component': {
+      type: 'boolean',
+      describe: 'Create example component',
+      default: undefined,
+      hidden: true,
+    },
+
+    // Platform configuration flags
+    'deployment-platform': {
+      type: 'string',
+      describe: 'Deployment platform (vercel, netlify, other) - Nuxt only',
+      choices: ['vercel', 'netlify', 'other'],
+      default: undefined,
+      hidden: true,
+    },
+    'enable-tunnel-route': {
+      type: 'boolean',
+      describe: 'Route Sentry requests through Next.js server - Next.js only',
+      default: undefined,
+      hidden: true,
+    },
+    'overwrite-sentry-config': {
+      type: 'boolean',
+      describe: 'Overwrite existing Sentry configuration files',
+      default: undefined,
+      hidden: true,
+    },
+
+    // Mobile-specific flags
+    'enable-feedback-widget': {
+      type: 'boolean',
+      describe: 'Enable user feedback widget - React Native only',
+      default: undefined,
+      hidden: true,
+    },
+    'run-pod-install': {
+      type: 'boolean',
+      describe: 'Run pod install for iOS - React Native only',
+      default: undefined,
+      hidden: true,
+    },
+    'package-manager': {
+      type: 'string',
+      describe: 'Package manager to use (spm, cocoapods) - iOS only',
+      choices: ['spm', 'cocoapods'],
+      default: undefined,
+      hidden: true,
+    },
+    'configure-fastlane': {
+      type: 'boolean',
+      describe:
+        'Configure Fastlane lane for iOS debug symbols upload - iOS only',
+      default: undefined,
+      hidden: true,
+    },
+    'app-build-gradle': {
+      type: 'string',
+      describe: 'Path to app build.gradle file - Android only',
+      default: undefined,
+      hidden: true,
+    },
+
+    // Build tool flags
+    'build-tool': {
+      type: 'string',
+      describe: 'Build tool or bundler to use',
+      choices: [
+        'angular',
+        'webpack',
+        'vite',
+        'rollup',
+        'esbuild',
+        'tsc',
+        'create-react-app',
+        'wrangler',
+        'sentry-cli',
+        'no-tool',
+      ],
+      default: undefined,
+      hidden: true,
+    },
+    'skip-version-checks': {
+      type: 'boolean',
+      describe: 'Skip version compatibility checks',
+      default: undefined,
+      hidden: true,
+    },
+    'sveltekit-tracing-version': {
+      type: 'string',
+      describe: 'SvelteKit tracing version to use - SvelteKit only',
+      choices: ['>=2.31.0', '<2.31.0', 'auto'],
+      default: undefined,
+      hidden: true,
+    },
+
+    // Dev experience flags
+    'run-prettier': {
+      type: 'boolean',
+      describe: 'Run Prettier on modified files',
+      default: undefined,
+      hidden: true,
+    },
+    'configure-mcp': {
+      type: 'boolean',
+      describe: 'Configure MCP server integration',
+      default: undefined,
+      hidden: true,
+    },
   })
   // This prevents `yargs` from trying to read the local package.json
   // as it's not available in the Node Single Executable Binary artifacts versions

@@ -63,6 +63,38 @@ type Args = {
   comingFrom?: string;
   ignoreGitChanges?: boolean;
   xcodeProjectDir?: string;
+
+  // ===== NON-INTERACTIVE MODE FLAGS =====
+
+  // Feature selection
+  enablePerformance?: boolean;
+  enableReplay?: boolean;
+  enableLogs?: boolean;
+
+  // Example code
+  createExamplePage?: boolean;
+  createExampleComponent?: boolean;
+
+  // Platform configuration
+  deploymentPlatform?: string;
+  enableTunnelRoute?: boolean;
+  overwriteSentryConfig?: boolean;
+
+  // Mobile specific
+  enableFeedbackWidget?: boolean;
+  runPodInstall?: boolean;
+  packageManager?: string;
+  configureFastlane?: boolean;
+  appBuildGradle?: string;
+
+  // Build tools
+  buildTool?: string;
+  skipVersionChecks?: boolean;
+  sveltekitTracingVersion?: string;
+
+  // Dev experience
+  runPrettier?: boolean;
+  configureMcp?: boolean;
 };
 
 function preSelectedProjectArgsToObject(
@@ -148,6 +180,47 @@ export async function run(argv: Args) {
     forceInstall: finalArgs.forceInstall,
     comingFrom: finalArgs.comingFrom,
     ignoreGitChanges: finalArgs.ignoreGitChanges,
+
+    // Non-interactive mode flags
+    quiet: finalArgs.quiet,
+
+    // Feature selection
+    enablePerformance: finalArgs.enablePerformance,
+    enableReplay: finalArgs.enableReplay,
+    enableLogs: finalArgs.enableLogs,
+
+    // Example code
+    createExamplePage: finalArgs.createExamplePage,
+    createExampleComponent: finalArgs.createExampleComponent,
+
+    // Platform configuration
+    deploymentPlatform: finalArgs.deploymentPlatform as
+      | 'vercel'
+      | 'netlify'
+      | 'other'
+      | undefined,
+    enableTunnelRoute: finalArgs.enableTunnelRoute,
+    overwriteSentryConfig: finalArgs.overwriteSentryConfig,
+
+    // Mobile specific
+    enableFeedbackWidget: finalArgs.enableFeedbackWidget,
+    runPodInstall: finalArgs.runPodInstall,
+    packageManager: finalArgs.packageManager as 'spm' | 'cocoapods' | undefined,
+    configureFastlane: finalArgs.configureFastlane,
+    appBuildGradle: finalArgs.appBuildGradle,
+
+    // Build tools
+    buildTool: finalArgs.buildTool as WizardOptions['buildTool'],
+    skipVersionChecks: finalArgs.skipVersionChecks,
+    sveltekitTracingVersion: finalArgs.sveltekitTracingVersion as
+      | '>=2.31.0'
+      | '<2.31.0'
+      | 'auto'
+      | undefined,
+
+    // Dev experience
+    runPrettier: finalArgs.runPrettier,
+    configureMcp: finalArgs.configureMcp,
   };
 
   switch (integration) {
