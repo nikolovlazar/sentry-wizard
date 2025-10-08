@@ -1052,7 +1052,7 @@ export async function getOrAskForProjectData(
   }
   const { url: sentryUrl, selfHosted } = await traceStep(
     'ask-self-hosted',
-    () => askForSelfHosted(options.url, options.saas),
+    () => askForSelfHosted(options.url, options.saas, options.quiet),
   );
 
   const { projects, apiKeys } = await traceStep('login', () =>
@@ -1119,6 +1119,7 @@ ${chalk.cyan(
 async function askForSelfHosted(
   urlFromArgs?: string,
   saas?: boolean,
+  quiet?: boolean,
 ): Promise<{
   url: string;
   selfHosted: boolean;
@@ -1130,6 +1131,18 @@ async function askForSelfHosted(
   }
 
   if (!urlFromArgs) {
+    // In quiet mode, require --url or --saas flag
+    if (quiet) {
+      throw new Error(
+        'The --url flag is required in quiet mode.\n' +
+          'Provide your Sentry instance URL:\n' +
+          '  --url https://sentry.io (for SaaS)\n' +
+          '  --url https://your-sentry-instance.com (for self-hosted)\n' +
+          'Or use --saas as a shortcut for https://sentry.io',
+      );
+    }
+
+    // Interactive mode: prompt user
     const choice: 'saas' | 'self-hosted' | symbol = await abortIfCancelled(
       clack.select({
         message: 'Are you using Sentry SaaS or self-hosted Sentry?',
