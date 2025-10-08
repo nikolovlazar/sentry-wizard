@@ -198,6 +198,7 @@ You can turn this off at any time by running ${chalk.cyanBright(
 export async function confirmContinueIfNoOrDirtyGitRepo(options: {
   ignoreGitChanges: boolean | undefined;
   cwd: string | undefined;
+  quiet?: boolean;
 }): Promise<void> {
   return traceStep('check-git-status', async () => {
     if (
@@ -206,6 +207,15 @@ export async function confirmContinueIfNoOrDirtyGitRepo(options: {
       }) &&
       options.ignoreGitChanges !== true
     ) {
+      // In quiet mode, fail with helpful error
+      if (options.quiet) {
+        throw new Error(
+          'Not inside a git repository. The wizard will create and update files.\n' +
+            'Use --ignore-git-changes to continue anyway.',
+        );
+      }
+
+      // Interactive mode: prompt user
       const continueWithoutGit = await abortIfCancelled(
         clack.confirm({
           message:
@@ -227,6 +237,17 @@ export async function confirmContinueIfNoOrDirtyGitRepo(options: {
       uncommittedOrUntrackedFiles.length &&
       options.ignoreGitChanges !== true
     ) {
+      // In quiet mode, fail with helpful error
+      if (options.quiet) {
+        throw new Error(
+          'You have uncommitted or untracked files in your repo:\n\n' +
+            uncommittedOrUntrackedFiles.join('\n') +
+            '\n\nThe wizard will create and update files.\n' +
+            'Use --ignore-git-changes to continue anyway.',
+        );
+      }
+
+      // Interactive mode: prompt user
       clack.log.warn(
         `You have uncommitted or untracked files in your repo:
 

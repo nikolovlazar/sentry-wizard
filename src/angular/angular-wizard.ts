@@ -54,6 +54,7 @@ async function runAngularWizardWithTelemetry(
   await confirmContinueIfNoOrDirtyGitRepo({
     ignoreGitChanges: options.ignoreGitChanges,
     cwd: undefined,
+    quiet: options.quiet,
   });
 
   const packageJson = await getPackageDotJson();

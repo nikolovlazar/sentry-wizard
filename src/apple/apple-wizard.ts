@@ -48,6 +48,7 @@ async function runAppleWizardWithTelementry(
   await confirmContinueIfNoOrDirtyGitRepo({
     ignoreGitChanges: options.ignoreGitChanges,
     cwd: projectDir,
+    quiet: options.quiet,
   });
 
   // Step - Sentry CLI Check

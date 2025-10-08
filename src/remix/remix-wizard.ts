@@ -72,6 +72,7 @@ async function runRemixWizardWithTelemetry(
   await confirmContinueIfNoOrDirtyGitRepo({
     ignoreGitChanges: options.ignoreGitChanges,
     cwd: undefined,
+    quiet: options.quiet,
   });
 
   // We expect `@remix-run/dev` to be installed for every Remix project

@@ -54,6 +54,7 @@ async function runAndroidWizardWithTelemetry(
   await confirmContinueIfNoOrDirtyGitRepo({
     ignoreGitChanges: options.ignoreGitChanges,
     cwd: undefined,
+    quiet: options.quiet,
   });
 
   const projectDir = process.cwd();

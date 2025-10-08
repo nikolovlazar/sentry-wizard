@@ -42,6 +42,7 @@ async function runFlutterWizardWithTelemetry(
   await confirmContinueIfNoOrDirtyGitRepo({
     ignoreGitChanges: options.ignoreGitChanges,
     cwd: undefined,
+    quiet: options.quiet,
   });
 
   const { selectedProject, selfHosted, sentryUrl, authToken } =

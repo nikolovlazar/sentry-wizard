@@ -62,6 +62,7 @@ export async function runNuxtWizardWithTelemetry(
   await confirmContinueIfNoOrDirtyGitRepo({
     ignoreGitChanges: options.ignoreGitChanges,
     cwd: undefined,
+    quiet: options.quiet,
   });
 
   const packageJson = await getPackageDotJson();
