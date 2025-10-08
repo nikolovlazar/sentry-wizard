@@ -132,6 +132,16 @@ describe('Quiet Mode Integration', () => {
       expect(clackMock.select).not.toHaveBeenCalled();
     });
 
+    it('should respect --no-create-example-page flag in quiet mode', async () => {
+      const result = await askShouldCreateExamplePage(undefined, {
+        quiet: true,
+        createExamplePage: false,
+      });
+
+      expect(result).toBe(false);
+      expect(clackMock.select).not.toHaveBeenCalled();
+    });
+
     it('should use default when flag not provided in quiet mode for example page', async () => {
       const result = await askShouldCreateExamplePage(undefined, {
         quiet: true,
@@ -152,10 +162,31 @@ describe('Quiet Mode Integration', () => {
       expect(clackMock.select).not.toHaveBeenCalled();
     });
 
+    it('should respect --no-create-example-component flag in quiet mode', async () => {
+      const result = await askShouldCreateExampleComponent({
+        quiet: true,
+        createExampleComponent: false,
+      });
+
+      expect(result).toBe(false);
+      expect(clackMock.select).not.toHaveBeenCalled();
+    });
+
     it('should prompt in interactive mode for example page', async () => {
       clackMock.select.mockResolvedValue(true);
 
       const result = await askShouldCreateExamplePage(undefined, {
+        quiet: false,
+      });
+
+      expect(result).toBe(true);
+      expect(clackMock.select).toHaveBeenCalled();
+    });
+
+    it('should prompt in interactive mode for example component', async () => {
+      clackMock.select.mockResolvedValue(true);
+
+      const result = await askShouldCreateExampleComponent({
         quiet: false,
       });
 

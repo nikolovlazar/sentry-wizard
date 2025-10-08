@@ -198,6 +198,10 @@ without SvelteKit's builtin observability.`,
 
   const shouldCreateExamplePage = await askShouldCreateExamplePage(
     '/sentry-example-page',
+    {
+      quiet: options.quiet,
+      createExamplePage: options.createExamplePage,
+    }
   );
 
   if (shouldCreateExamplePage) {

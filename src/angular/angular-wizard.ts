@@ -232,7 +232,10 @@ Apologies for the inconvenience!`,
     await runSourcemapsWizard(options, 'angular');
   });
 
-  const shouldCreateExampleComponent = await askShouldCreateExampleComponent();
+  const shouldCreateExampleComponent = await askShouldCreateExampleComponent({
+    quiet: options.quiet,
+    createExampleComponent: options.createExampleComponent,
+  });
 
   Sentry.setTag('create-example-component', shouldCreateExampleComponent);
 

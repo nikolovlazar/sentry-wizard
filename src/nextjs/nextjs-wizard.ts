@@ -351,7 +351,10 @@ export async function runNextjsWizardWithTelemetry(
     }
   });
 
-  const shouldCreateExamplePage = await askShouldCreateExamplePage();
+  const shouldCreateExamplePage = await askShouldCreateExamplePage(undefined, {
+    quiet: options.quiet,
+    createExamplePage: options.createExamplePage,
+  });
   if (shouldCreateExamplePage) {
     await traceStep('create-example-page', async () =>
       createExamplePage(

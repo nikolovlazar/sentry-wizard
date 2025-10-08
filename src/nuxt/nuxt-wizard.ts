@@ -140,8 +140,19 @@ export async function runNuxtWizardWithTelemetry(
   const canCreateExamplePage = await supportsExamplePage(isV4);
   Sentry.setTag('supports-example-page-creation', canCreateExamplePage);
 
-  if (canCreateExamplePage) {
-    shouldCreateExamplePage = await askShouldCreateExamplePage();
+  // Handle edge case: both flags provided
+  if (options.createExamplePage && options.createExampleComponent) {
+    // Both flags provided - prioritize page if supported, otherwise component
+    if (canCreateExamplePage) {
+      shouldCreateExamplePage = true;
+    } else {
+      shouldCreateExampleButton = true;
+    }
+  } else if (canCreateExamplePage) {
+    shouldCreateExamplePage = await askShouldCreateExamplePage(undefined, {
+      quiet: options.quiet,
+      createExamplePage: options.createExamplePage,
+    });
 
     if (shouldCreateExamplePage) {
       await traceStep('create-example-page', async () =>
@@ -149,9 +160,25 @@ export async function runNuxtWizardWithTelemetry(
       );
     }
   } else {
-    shouldCreateExampleButton = await askShouldCreateExampleComponent();
+    shouldCreateExampleButton = await askShouldCreateExampleComponent({
+      quiet: options.quiet,
+      createExampleComponent: options.createExampleComponent,
+    });
 
     if (shouldCreateExampleButton) {
+      await traceStep('create-example-component', async () =>
+        createExampleComponent(isV4),
+      );
+    }
+  }
+
+  // Create example page/component for the edge case
+  if (options.createExamplePage && options.createExampleComponent) {
+    if (shouldCreateExamplePage) {
+      await traceStep('create-example-page', async () =>
+        createExamplePage(isV4, projectData),
+      );
+    } else if (shouldCreateExampleButton) {
       await traceStep('create-example-component', async () =>
         createExampleComponent(isV4),
       );

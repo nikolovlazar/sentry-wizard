@@ -185,13 +185,13 @@ const argv = yargs(hideBin(process.argv), process.cwd())
       type: 'boolean',
       describe: 'Create example test page',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'create-example-component': {
       type: 'boolean',
       describe: 'Create example component',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
 
     // Platform configuration flags

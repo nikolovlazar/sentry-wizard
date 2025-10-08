@@ -82,12 +82,28 @@ describe('CLI Flag Parsing', () => {
       expect(argv.createExamplePage).toBe(true);
     });
 
+    it('should parse --no-create-example-page', () => {
+      const argv = yargs(['--no-create-example-page']).option(
+        'create-example-page',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.createExamplePage).toBe(false);
+    });
+
     it('should parse --create-example-component', () => {
       const argv = yargs(['--create-example-component']).option(
         'create-example-component',
         { type: 'boolean' },
       ).argv;
       expect(argv.createExampleComponent).toBe(true);
+    });
+
+    it('should parse --no-create-example-component', () => {
+      const argv = yargs(['--no-create-example-component']).option(
+        'create-example-component',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.createExampleComponent).toBe(false);
     });
   });
 

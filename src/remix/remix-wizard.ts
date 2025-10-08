@@ -254,7 +254,10 @@ async function runRemixWizardWithTelemetry(
     }
   });
 
-  const shouldCreateExamplePage = await askShouldCreateExamplePage();
+  const shouldCreateExamplePage = await askShouldCreateExamplePage(undefined, {
+    quiet: options.quiet,
+    createExamplePage: options.createExamplePage,
+  });
 
   if (shouldCreateExamplePage) {
     await traceStep('Create example page', async () => {
