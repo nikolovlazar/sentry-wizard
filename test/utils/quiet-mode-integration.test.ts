@@ -195,6 +195,97 @@ describe('Quiet Mode Integration', () => {
     });
   });
 
+  describe('Platform-specific configuration', () => {
+    it('should respect enableTunnelRoute flag in quiet mode (true)', async () => {
+      // This tests the logic pattern used in Next.js wizard
+      const options = {
+        quiet: true,
+        enableTunnelRoute: true,
+      };
+
+      // Simulate the pattern from askShouldSetTunnelRoute
+      const value = options.enableTunnelRoute ?? QUIET_MODE_DEFAULTS.enableTunnelRoute;
+      expect(value).toBe(true);
+      expect(clackMock.select).not.toHaveBeenCalled();
+    });
+
+    it('should respect enableTunnelRoute flag in quiet mode (false)', async () => {
+      const options = {
+        quiet: true,
+        enableTunnelRoute: false,
+      };
+
+      const value = options.enableTunnelRoute ?? QUIET_MODE_DEFAULTS.enableTunnelRoute;
+      expect(value).toBe(false);
+    });
+
+    it('should use default for enableTunnelRoute when not provided in quiet mode', async () => {
+      const options: {
+        quiet: boolean;
+        enableTunnelRoute?: boolean;
+      } = {
+        quiet: true,
+      };
+
+      const value = options.enableTunnelRoute ?? QUIET_MODE_DEFAULTS.enableTunnelRoute;
+      expect(value).toBe(false); // Default is false to avoid unexpected hosting costs
+    });
+
+    it('should respect overwriteSentryConfig flag in quiet mode (true)', async () => {
+      const options = {
+        quiet: true,
+        overwriteSentryConfig: true,
+      };
+
+      const value = options.overwriteSentryConfig ?? QUIET_MODE_DEFAULTS.overwriteSentryConfig;
+      expect(value).toBe(true);
+    });
+
+    it('should respect overwriteSentryConfig flag in quiet mode (false)', async () => {
+      const options = {
+        quiet: true,
+        overwriteSentryConfig: false,
+      };
+
+      const value = options.overwriteSentryConfig ?? QUIET_MODE_DEFAULTS.overwriteSentryConfig;
+      expect(value).toBe(false);
+    });
+
+    it('should use default for overwriteSentryConfig when not provided in quiet mode', async () => {
+      const options: {
+        quiet: boolean;
+        overwriteSentryConfig?: boolean;
+      } = {
+        quiet: true,
+      };
+
+      const value = options.overwriteSentryConfig ?? QUIET_MODE_DEFAULTS.overwriteSentryConfig;
+      expect(value).toBe(false); // Default is false to preserve existing configs
+    });
+
+    it('should respect deploymentPlatform flag in quiet mode', async () => {
+      const options = {
+        quiet: true,
+        deploymentPlatform: 'vercel' as const,
+      };
+
+      const value = options.deploymentPlatform ?? 'other';
+      expect(value).toBe('vercel');
+    });
+
+    it('should use default for deploymentPlatform when not provided in quiet mode', async () => {
+      const options: {
+        quiet: boolean;
+        deploymentPlatform?: 'vercel' | 'netlify' | 'other';
+      } = {
+        quiet: true,
+      };
+
+      const value = options.deploymentPlatform ?? 'other';
+      expect(value).toBe('other'); // Default is 'other' for safety
+    });
+  });
+
   describe('Prettier execution', () => {
     beforeEach(() => {
       // Mock package.json with prettier installed

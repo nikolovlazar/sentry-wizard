@@ -30,6 +30,11 @@ import {
   showCopyPasteInstructions,
 } from '../utils/clack';
 import { getPackageVersion, hasPackageInstalled } from '../utils/package-json';
+import {
+  shouldPrompt,
+  getValueOrDefault,
+  QUIET_MODE_DEFAULTS,
+} from '../utils/quiet-mode';
 import type { SentryProjectData, WizardOptions } from '../utils/types';
 import { offerProjectScopedMcpConfig } from '../utils/clack/mcp-config';
 import {
@@ -117,7 +122,10 @@ export async function runNextjsWizardWithTelemetry(
     });
 
   await traceStep('configure-sdk', async () => {
-    const tunnelRoute = await askShouldSetTunnelRoute();
+    const tunnelRoute = await askShouldSetTunnelRoute({
+      quiet: options.quiet,
+      enableTunnelRoute: options.enableTunnelRoute,
+    });
 
     await createOrMergeNextJsFiles(
       selectedProject,
@@ -497,13 +505,22 @@ async function createOrMergeNextJsFiles(
           existingConfigs.push(tsConfig);
         }
 
-        const overwriteExistingConfigs = await abortIfCancelled(
-          clack.confirm({
-            message: `Found existing Sentry ${configVariant} config (${existingConfigs.join(
-              ', ',
-            )}). Overwrite ${existingConfigs.length > 1 ? 'them' : 'it'}?`,
-          }),
-        );
+        const overwriteExistingConfigs = shouldPrompt(
+          options.overwriteSentryConfig,
+          options.quiet ?? false,
+        )
+          ? await abortIfCancelled(
+              clack.confirm({
+                message: `Found existing Sentry ${configVariant} config (${existingConfigs.join(
+                  ', ',
+                )}). Overwrite ${existingConfigs.length > 1 ? 'them' : 'it'}?`,
+              }),
+            )
+          : getValueOrDefault(
+              options.overwriteSentryConfig,
+              QUIET_MODE_DEFAULTS.overwriteSentryConfig,
+              options.quiet ?? false,
+            ) ?? false;
         Sentry.setTag(
           `overwrite-${configVariant}-config`,
           overwriteExistingConfigs,
@@ -1130,38 +1147,62 @@ async function createExamplePage(
  * We can't set this by default because it potentially increases hosting bills.
  * It's valuable enough to for users to justify asking the additional question.
  */
-async function askShouldSetTunnelRoute() {
+async function askShouldSetTunnelRoute(options?: {
+  quiet?: boolean;
+  enableTunnelRoute?: boolean;
+}): Promise<boolean> {
   return await traceStep('ask-tunnelRoute-option', async (span) => {
-    const shouldSetTunnelRoute = await abortIfCancelled(
-      clack.select({
-        message:
-          'Do you want to route Sentry requests in the browser through your Next.js server to avoid ad blockers?',
-        options: [
-          {
-            label: 'Yes',
-            value: true,
-            hint: 'Can increase your server load and hosting bill',
-          },
-          {
-            label: 'No',
-            value: false,
-            hint: 'Browser errors and events might be blocked by ad blockers before being sent to Sentry',
-          },
-        ],
-        initialValue: true,
-      }),
-    );
+    // Check if we should prompt
+    if (shouldPrompt(options?.enableTunnelRoute, options?.quiet ?? false)) {
+      const shouldSetTunnelRoute = await abortIfCancelled(
+        clack.select({
+          message:
+            'Do you want to route Sentry requests in the browser through your Next.js server to avoid ad blockers?',
+          options: [
+            {
+              label: 'Yes',
+              value: true,
+              hint: 'Can increase your server load and hosting bill',
+            },
+            {
+              label: 'No',
+              value: false,
+              hint: 'Browser errors and events might be blocked by ad blockers before being sent to Sentry',
+            },
+          ],
+          initialValue: true,
+        }),
+      );
 
-    if (!shouldSetTunnelRoute) {
+      if (!shouldSetTunnelRoute) {
+        clack.log.info(
+          "Sounds good! We'll leave the option commented for later, just in case :)",
+        );
+      }
+
+      span?.setAttribute('tunnelRoute', shouldSetTunnelRoute);
+      Sentry.setTag('tunnelRoute', shouldSetTunnelRoute);
+
+      return shouldSetTunnelRoute;
+    }
+
+    // Use flag or default
+    const value = getValueOrDefault(
+      options?.enableTunnelRoute,
+      QUIET_MODE_DEFAULTS.enableTunnelRoute,
+      options?.quiet ?? false,
+    ) ?? false;
+
+    if (!value) {
       clack.log.info(
-        "Sounds good! We'll leave the option commented for later, just in case :)",
+        "Tunnel route disabled. The option is commented out in your config if you want to enable it later.",
       );
     }
 
-    span?.setAttribute('tunnelRoute', shouldSetTunnelRoute);
-    Sentry.setTag('tunnelRoute', shouldSetTunnelRoute);
+    span?.setAttribute('tunnelRoute', value);
+    Sentry.setTag('tunnelRoute', value);
 
-    return shouldSetTunnelRoute;
+    return value;
   });
 }
 

@@ -125,7 +125,10 @@ export async function runNuxtWizardWithTelemetry(
     selfHosted,
   };
 
-  const deploymentPlatform = await askDeploymentPlatform();
+  const deploymentPlatform = await askDeploymentPlatform({
+    quiet: options.quiet,
+    deploymentPlatform: options.deploymentPlatform,
+  });
   Sentry.setTag('deployment-platform', deploymentPlatform);
 
   await traceStep('configure-sdk', async () => {

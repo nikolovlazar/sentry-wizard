@@ -200,19 +200,19 @@ const argv = yargs(hideBin(process.argv), process.cwd())
       describe: 'Deployment platform (vercel, netlify, other) - Nuxt only',
       choices: ['vercel', 'netlify', 'other'],
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'enable-tunnel-route': {
       type: 'boolean',
       describe: 'Route Sentry requests through Next.js server - Next.js only',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'overwrite-sentry-config': {
       type: 'boolean',
       describe: 'Overwrite existing Sentry configuration files',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
 
     // Mobile-specific flags

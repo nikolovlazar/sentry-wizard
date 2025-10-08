@@ -139,12 +139,28 @@ describe('CLI Flag Parsing', () => {
       expect(argv.enableTunnelRoute).toBe(true);
     });
 
+    it('should parse --no-enable-tunnel-route', () => {
+      const argv = yargs(['--no-enable-tunnel-route']).option(
+        'enable-tunnel-route',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.enableTunnelRoute).toBe(false);
+    });
+
     it('should parse --overwrite-sentry-config', () => {
       const argv = yargs(['--overwrite-sentry-config']).option(
         'overwrite-sentry-config',
         { type: 'boolean' },
       ).argv;
       expect(argv.overwriteSentryConfig).toBe(true);
+    });
+
+    it('should parse --no-overwrite-sentry-config', () => {
+      const argv = yargs(['--no-overwrite-sentry-config']).option(
+        'overwrite-sentry-config',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.overwriteSentryConfig).toBe(false);
     });
   });
 

@@ -12,6 +12,10 @@ import opn from 'opn';
 import { type SemVer, lt } from 'semver';
 import { traceStep } from '../telemetry';
 import {
+  shouldPrompt,
+  getValueOrDefault,
+} from '../utils/quiet-mode';
+import {
   abortIfCancelled,
   askShouldAddPackageOverride,
   askShouldInstallPackage,
@@ -65,18 +69,29 @@ export async function getNuxtConfig(): Promise<string> {
   return path.join(process.cwd(), configFile);
 }
 
-export async function askDeploymentPlatform(): Promise<
-  DeploymentPlatform | symbol
-> {
-  return await abortIfCancelled(
-    clack.select({
-      message: 'Please select your deployment platform.',
-      options: deploymentPlatforms.map((platform) => ({
-        value: platform,
-        label: `${platform.charAt(0).toUpperCase()}${platform.slice(1)}`,
-      })),
-    }),
-  );
+export async function askDeploymentPlatform(options?: {
+  quiet?: boolean;
+  deploymentPlatform?: 'vercel' | 'netlify' | 'other';
+}): Promise<DeploymentPlatform | symbol> {
+  // Check if we should prompt
+  if (shouldPrompt(options?.deploymentPlatform, options?.quiet ?? false)) {
+    return await abortIfCancelled(
+      clack.select({
+        message: 'Please select your deployment platform.',
+        options: deploymentPlatforms.map((platform) => ({
+          value: platform,
+          label: `${platform.charAt(0).toUpperCase()}${platform.slice(1)}`,
+        })),
+      }),
+    );
+  }
+
+  // Use flag or default
+  return getValueOrDefault(
+    options?.deploymentPlatform,
+    'other' as DeploymentPlatform,
+    options?.quiet ?? false,
+  ) ?? 'other';
 }
 
 export async function addSDKModule(
