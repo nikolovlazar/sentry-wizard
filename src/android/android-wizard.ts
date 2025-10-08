@@ -203,6 +203,10 @@ async function runAndroidWizardWithTelemetry(
   await offerProjectScopedMcpConfig(
     selectedProject.organization.slug,
     selectedProject.slug,
+    {
+      quiet: options.quiet,
+      configureMcp: options.configureMcp,
+    },
   );
 
   // ======== OUTRO ========

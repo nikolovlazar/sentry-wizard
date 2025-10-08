@@ -287,13 +287,13 @@ const argv = yargs(hideBin(process.argv), process.cwd())
       type: 'boolean',
       describe: 'Run Prettier on modified files',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'configure-mcp': {
       type: 'boolean',
       describe: 'Configure MCP server integration',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
   })
   // This prevents `yargs` from trying to read the local package.json

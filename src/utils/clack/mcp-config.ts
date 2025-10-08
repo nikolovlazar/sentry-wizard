@@ -6,6 +6,11 @@ import chalk from 'chalk';
 // @ts-expect-error - clack is ESM and TS complains about that. It works though
 import * as clack from '@clack/prompts';
 import { abortIfCancelled, showCopyPasteInstructions } from './index';
+import {
+  shouldPrompt,
+  getValueOrDefault,
+  QUIET_MODE_DEFAULTS,
+} from '../quiet-mode';
 
 const SENTRY_MCP_BASE_URL = 'https://mcp.sentry.dev/mcp';
 
@@ -401,38 +406,54 @@ async function explainMCP(): Promise<boolean> {
 export async function offerProjectScopedMcpConfig(
   orgSlug?: string,
   projectSlug?: string,
+  options?: {
+    quiet?: boolean;
+    configureMcp?: boolean;
+  },
 ): Promise<void> {
-  type InitialChoice = 'yes' | 'no' | 'explain';
-
-  const initialChoice: InitialChoice = await abortIfCancelled(
-    clack.select<
-      { value: InitialChoice; label: string; hint?: string }[],
-      InitialChoice
-    >({
-      message:
-        'Optionally add a project-scoped MCP server configuration for the Sentry MCP?',
-      options: [
-        { label: 'Yes', value: 'yes' },
-        { label: 'No', value: 'no', hint: 'You can add it later anytime' },
-        {
-          label: 'What is MCP?',
-          value: 'explain',
-          hint: 'Learn about MCP benefits',
-        },
-      ],
-      initialValue: 'yes',
-    }),
-  );
-
+  // Check if we should configure MCP
   let shouldAdd: boolean;
 
-  if (initialChoice === 'explain') {
-    Sentry.setTag('mcp-choice', 'explain');
-    shouldAdd = await explainMCP();
-    Sentry.setTag('mcp-configured-after-explain', shouldAdd);
+  if (shouldPrompt(options?.configureMcp, options?.quiet ?? false)) {
+    // Interactive mode: ask user
+    type InitialChoice = 'yes' | 'no' | 'explain';
+
+    const initialChoice: InitialChoice = await abortIfCancelled(
+      clack.select<
+        { value: InitialChoice; label: string; hint?: string }[],
+        InitialChoice
+      >({
+        message:
+          'Optionally add a project-scoped MCP server configuration for the Sentry MCP?',
+        options: [
+          { label: 'Yes', value: 'yes' },
+          { label: 'No', value: 'no', hint: 'You can add it later anytime' },
+          {
+            label: 'What is MCP?',
+            value: 'explain',
+            hint: 'Learn about MCP benefits',
+          },
+        ],
+        initialValue: 'yes',
+      }),
+    );
+
+    if (initialChoice === 'explain') {
+      Sentry.setTag('mcp-choice', 'explain');
+      shouldAdd = await explainMCP();
+      Sentry.setTag('mcp-configured-after-explain', shouldAdd);
+    } else {
+      shouldAdd = initialChoice === 'yes';
+      Sentry.setTag('mcp-choice', initialChoice);
+    }
   } else {
-    shouldAdd = initialChoice === 'yes';
-    Sentry.setTag('mcp-choice', initialChoice);
+    // Quiet mode: use flag or default
+    shouldAdd =
+      getValueOrDefault(
+        options?.configureMcp,
+        QUIET_MODE_DEFAULTS.configureMcp,
+        options?.quiet ?? false,
+      ) ?? false;
   }
 
   if (!shouldAdd) {

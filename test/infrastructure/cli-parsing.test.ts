@@ -328,11 +328,25 @@ describe('CLI Flag Parsing', () => {
       expect(argv.runPrettier).toBe(true);
     });
 
+    it('should parse --no-run-prettier', () => {
+      const argv = yargs(['--no-run-prettier']).option('run-prettier', {
+        type: 'boolean',
+      }).argv;
+      expect(argv.runPrettier).toBe(false);
+    });
+
     it('should parse --configure-mcp', () => {
       const argv = yargs(['--configure-mcp']).option('configure-mcp', {
         type: 'boolean',
       }).argv;
       expect(argv.configureMcp).toBe(true);
+    });
+
+    it('should parse --no-configure-mcp', () => {
+      const argv = yargs(['--no-configure-mcp']).option('configure-mcp', {
+        type: 'boolean',
+      }).argv;
+      expect(argv.configureMcp).toBe(false);
     });
   });
 

@@ -160,6 +160,10 @@ Set the ${chalk.cyan(
   await offerProjectScopedMcpConfig(
     selectedProject.organization.slug,
     selectedProject.slug,
+    {
+      quiet: options.quiet,
+      configureMcp: options.configureMcp,
+    },
   );
 
   const issuesPageLink = selfHosted

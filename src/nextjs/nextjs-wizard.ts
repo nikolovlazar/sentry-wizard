@@ -411,12 +411,20 @@ export async function runNextjsWizardWithTelemetry(
   const packageManagerForOutro =
     packageManagerFromInstallStep ?? (await getPackageManager());
 
-  await runPrettierIfInstalled({ cwd: undefined });
+  await runPrettierIfInstalled({
+    cwd: undefined,
+    quiet: options.quiet,
+    runPrettier: options.runPrettier,
+  });
 
   // Offer optional project-scoped MCP config for Sentry with org and project scope
   await offerProjectScopedMcpConfig(
     selectedProject.organization.slug,
     selectedProject.slug,
+    {
+      quiet: options.quiet,
+      configureMcp: options.configureMcp,
+    },
   );
 
   clack.outro(`

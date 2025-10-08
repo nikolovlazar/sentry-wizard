@@ -125,6 +125,10 @@ async function runAppleWizardWithTelementry(
   await offerProjectScopedMcpConfig(
     selectedProject.organization.slug,
     selectedProject.slug,
+    {
+      quiet: options.quiet,
+      configureMcp: options.configureMcp,
+    },
   );
 
   clack.log.success(

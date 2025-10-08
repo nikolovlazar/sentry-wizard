@@ -188,7 +188,11 @@ export async function runNuxtWizardWithTelemetry(
     }
   }
 
-  await runPrettierIfInstalled({ cwd: undefined });
+  await runPrettierIfInstalled({
+    cwd: undefined,
+    quiet: options.quiet,
+    runPrettier: options.runPrettier,
+  });
 
   await confirmReadImportDocs(deploymentPlatform);
 
@@ -196,6 +200,10 @@ export async function runNuxtWizardWithTelemetry(
   await offerProjectScopedMcpConfig(
     selectedProject.organization.slug,
     selectedProject.slug,
+    {
+      quiet: options.quiet,
+      configureMcp: options.configureMcp,
+    },
   );
 
   clack.outro(
