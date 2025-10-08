@@ -266,20 +266,20 @@ const argv = yargs(hideBin(process.argv), process.cwd())
         'no-tool',
       ],
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'skip-version-checks': {
       type: 'boolean',
       describe: 'Skip version compatibility checks',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'sveltekit-tracing-version': {
       type: 'string',
       describe: 'SvelteKit tracing version to use - SvelteKit only',
       choices: ['>=2.31.0', '<2.31.0', 'auto'],
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
 
     // Dev experience flags

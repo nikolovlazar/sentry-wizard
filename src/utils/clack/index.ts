@@ -285,15 +285,28 @@ export async function confirmContinueIfPackageVersionNotSupported({
   packageVersion,
   acceptableVersions,
   note,
+  quiet,
+  skipVersionChecks,
 }: {
   packageId: string;
   packageName: string;
   packageVersion: string;
   acceptableVersions: string;
   note?: string;
+  quiet?: boolean;
+  skipVersionChecks?: boolean;
 }): Promise<void> {
   return traceStep(`check-package-version`, async () => {
     Sentry.setTag(`${packageName.toLowerCase()}-version`, packageVersion);
+
+    // If skip flag is provided, skip all checks
+    if (skipVersionChecks) {
+      clack.log.warn(
+        `Version check skipped for ${packageName} ${packageVersion}`,
+      );
+      return;
+    }
+
     const isSupportedVersion = fulfillsVersionRange({
       acceptableVersions,
       version: packageVersion,
@@ -305,6 +318,16 @@ export async function confirmContinueIfPackageVersionNotSupported({
       return;
     }
 
+    // In quiet mode, fail with helpful error
+    if (quiet) {
+      throw new Error(
+        `${packageName} version ${packageVersion} is not supported (requires ${acceptableVersions}).\n` +
+          `Use --skip-version-checks to bypass this check (not recommended).\n` +
+          (note ? `\n${note}` : ''),
+      );
+    }
+
+    // Interactive mode: prompt user
     clack.log.warn(
       `You have an unsupported version of ${packageName} installed:
 

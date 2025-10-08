@@ -288,6 +288,14 @@ describe('CLI Flag Parsing', () => {
       expect(argv.skipVersionChecks).toBe(true);
     });
 
+    it('should parse --no-skip-version-checks', () => {
+      const argv = yargs(['--no-skip-version-checks']).option(
+        'skip-version-checks',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.skipVersionChecks).toBe(false);
+    });
+
     it('should parse --sveltekit-tracing-version with valid choices', () => {
       const argv = yargs(['--sveltekit-tracing-version', '>=2.31.0']).option(
         'sveltekit-tracing-version',

@@ -125,6 +125,8 @@ export async function runReactNativeWizardWithTelemetry(
 Or setup using ${chalk.cyan(
         'https://docs.sentry.io/platforms/react-native/manual-setup/manual-setup/',
       )}`,
+      quiet: options.quiet,
+      skipVersionChecks: options.skipVersionChecks,
     });
   }
 
@@ -144,6 +146,8 @@ Or setup using ${chalk.cyan(
       packageId: RN_SDK_PACKAGE,
       acceptableVersions: RN_SDK_SUPPORTED_RANGE,
       note: `Please upgrade to ${RN_SDK_SUPPORTED_RANGE} to continue with the wizard in this project.`,
+      quiet: options.quiet,
+      skipVersionChecks: options.skipVersionChecks,
     });
   } else {
     const continueWithoutSdk = await abortIfCancelled(
@@ -167,6 +171,8 @@ Or setup using ${chalk.cyan(
       packageId: 'expo',
       acceptableVersions: SUPPORTED_EXPO_RANGE,
       note: `Please upgrade to ${SUPPORTED_EXPO_RANGE} to continue with the wizard in this Expo project.`,
+      quiet: options.quiet,
+      skipVersionChecks: options.skipVersionChecks,
     });
   }
 

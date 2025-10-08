@@ -21,6 +21,7 @@ import {
 } from '../utils/clack';
 import { getPackageVersion, hasPackageInstalled } from '../utils/package-json';
 import { NPM } from '../utils/package-manager';
+import { shouldPrompt } from '../utils/quiet-mode';
 import type { WizardOptions } from '../utils/types';
 import { offerProjectScopedMcpConfig } from '../utils/clack/mcp-config';
 import { createExamplePage } from './sdk-example';
@@ -88,55 +89,75 @@ export async function runSvelteKitWizardWithTelemetry(
     }
   }
 
-  let setupForSvelteKitTracing = kitVersionBucket === '>=2.31.0';
+  let setupForSvelteKitTracing: boolean;
 
-  if (kitVersionBucket !== '>=2.31.0') {
-    clack.log.warn(
-      `It seems you're using a SvelteKit version ${chalk.cyan(
-        '<2.31.0',
-      )} (detected ${chalk.cyan(kitVersion ?? 'unknown')}). 
+  // If flag provided, use it
+  if (options.sveltekitTracingVersion) {
+    if (options.sveltekitTracingVersion === 'auto') {
+      setupForSvelteKitTracing = kitVersionBucket === '>=2.31.0';
+    } else {
+      setupForSvelteKitTracing = options.sveltekitTracingVersion === '>=2.31.0';
+    }
+  } else if (kitVersionBucket === '>=2.31.0') {
+    // Version is good, no prompt needed
+    setupForSvelteKitTracing = true;
+  } else {
+    // Version is old - check if we should prompt
+    if (shouldPrompt(options.sveltekitTracingVersion, options.quiet ?? false)) {
+      clack.log.warn(
+        `It seems you're using a SvelteKit version ${chalk.cyan(
+          '<2.31.0',
+        )} (detected ${chalk.cyan(kitVersion ?? 'unknown')}).
 
 We recommend upgrading SvelteKit to version ${chalk.cyan(
-        '>=2.31.0',
-      )} to use SvelteKit's builtin observability:
+          '>=2.31.0',
+        )} to use SvelteKit's builtin observability:
 ${chalk.cyan('https://svelte.dev/docs/kit/observability')}
 
 Sentry works best with SvelteKit versions ${chalk.cyan('>=2.31.0')}.
 
-If you prefer, you can stay on your current version and use the Sentry SDK 
+If you prefer, you can stay on your current version and use the Sentry SDK
 without SvelteKit's builtin observability.`,
-    );
+      );
 
-    const decision = await abortIfCancelled(
-      clack.select({
-        message: 'Do you want to continue anyway?',
-        options: [
-          {
-            label: "No, I'll upgrade SvelteKit first",
-            hint: 'Recommended',
-            value: 'exit-to-upgrade',
-          },
-          {
-            label: "I'm already on SvelteKit >=2.31.0",
-            hint: 'Sorry, my bad!',
-            value: 'install-with-kit-tracing',
-          },
-          {
-            label: 'Yes, continue',
-            hint: 'No Problem!',
-            value: 'install-without-kit-tracing',
-          },
-        ],
-      }),
-    );
+      const decision = await abortIfCancelled(
+        clack.select({
+          message: 'Do you want to continue anyway?',
+          options: [
+            {
+              label: "No, I'll upgrade SvelteKit first",
+              hint: 'Recommended',
+              value: 'exit-to-upgrade',
+            },
+            {
+              label: "I'm already on SvelteKit >=2.31.0",
+              hint: 'Sorry, my bad!',
+              value: 'install-with-kit-tracing',
+            },
+            {
+              label: 'Yes, continue',
+              hint: 'No Problem!',
+              value: 'install-without-kit-tracing',
+            },
+          ],
+        }),
+      );
 
-    if (decision === 'install-with-kit-tracing') {
-      setupForSvelteKitTracing = true;
-    }
-
-    if (decision === 'exit-to-upgrade') {
-      await abort('Exiting Wizard', 0);
-      return;
+      if (decision === 'install-with-kit-tracing') {
+        setupForSvelteKitTracing = true;
+      } else if (decision === 'exit-to-upgrade') {
+        await abort('Exiting Wizard', 0);
+        return;
+      } else {
+        setupForSvelteKitTracing = false;
+      }
+    } else {
+      // Quiet mode without flag - use safe default (no tracing)
+      setupForSvelteKitTracing = false;
+      clack.log.warn(
+        `SvelteKit version ${kitVersion} detected. Using configuration without builtin tracing. ` +
+          `Use --sveltekit-tracing-version '>=2.31.0' to override.`,
+      );
     }
   }
 

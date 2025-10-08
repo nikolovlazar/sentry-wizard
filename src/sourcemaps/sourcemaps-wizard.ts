@@ -100,7 +100,13 @@ You can turn this off by running the wizard with the '--disable-telemetry' flag.
   };
 
   const selectedTool =
-    preSelectedTool || (await traceStep('select-tool', askForUsedBundlerTool));
+    preSelectedTool ||
+    options.buildTool ||
+    (await traceStep('select-tool', () =>
+      askForUsedBundlerTool({
+        quiet: options.quiet,
+      }),
+    ));
 
   Sentry.setTag('selected-tool', selectedTool);
 
@@ -148,7 +154,19 @@ You can turn this off by running the wizard with the '--disable-telemetry' flag.
   }
 }
 
-async function askForUsedBundlerTool(): Promise<SupportedTools> {
+async function askForUsedBundlerTool(options?: {
+  quiet?: boolean;
+}): Promise<SupportedTools> {
+  // In quiet mode without flag, we can't proceed - no safe default
+  if (options?.quiet) {
+    throw new Error(
+      'The --build-tool flag is required when using --quiet mode with the source maps wizard.\n' +
+        'Available options: angular, webpack, vite, rollup, esbuild, tsc, create-react-app, wrangler, sentry-cli, no-tool\n' +
+        'Example: --build-tool vite',
+    );
+  }
+
+  // Interactive mode: show selection
   const selectedTool = await abortIfCancelled(
     clack.select({
       message: 'Which framework, bundler or build tool are you using?',
@@ -208,7 +226,7 @@ async function askForUsedBundlerTool(): Promise<SupportedTools> {
     }),
   );
 
-  return selectedTool;
+  return selectedTool as SupportedTools;
 }
 
 async function startToolSetupFlow(
