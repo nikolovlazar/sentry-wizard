@@ -6,12 +6,20 @@ import chalk from 'chalk';
 import { traceStep } from '../telemetry';
 import { askForItemSelection } from '../utils/clack';
 import { debug } from '../utils/debug';
+import {
+  shouldPrompt,
+  getValueOrDefault,
+} from '../utils/quiet-mode';
 import * as cocoapod from './cocoapod';
 
 export async function configurePackageManager({
   projectDir,
+  quiet,
+  packageManager,
 }: {
   projectDir: string;
+  quiet?: boolean;
+  packageManager?: 'spm' | 'cocoapods';
 }) {
   debug(
     `Checking if CocoaPods is installed at path: ${chalk.cyan(projectDir)}`,
@@ -28,18 +36,30 @@ export async function configurePackageManager({
   if (isCocoaPodsAvailable) {
     // If the user has CocoaPods installed, we need to ask them which package manager they want to use.
     // Otherwise, we can just use the Swift Package Manager.
-    debug('Asking user to choose a package manager');
-    const pm = (
-      await traceStep('Choose a package manager', () =>
-        askForItemSelection(
-          ['Swift Package Manager', 'CocoaPods'],
-          'Which package manager would you like to use to add Sentry?',
-        ),
-      )
-    ).value;
-    debug(`User chose package manager: ${chalk.cyan(pm)}`);
 
-    shouldUseSPM = pm === 'Swift Package Manager';
+    if (shouldPrompt(packageManager, quiet ?? false)) {
+      debug('Asking user to choose a package manager');
+      const pm = (
+        await traceStep('Choose a package manager', () =>
+          askForItemSelection(
+            ['Swift Package Manager', 'CocoaPods'],
+            'Which package manager would you like to use to add Sentry?',
+          ),
+        )
+      ).value;
+      debug(`User chose package manager: ${chalk.cyan(pm)}`);
+
+      shouldUseSPM = pm === 'Swift Package Manager';
+    } else {
+      // Use flag or default (SPM is recommended)
+      const pm = getValueOrDefault(
+        packageManager,
+        'spm' as const,
+        quiet ?? false,
+      ) ?? 'spm';
+      shouldUseSPM = pm === 'spm';
+      debug(`Using package manager from flag/default: ${chalk.cyan(pm)}`);
+    }
 
     if (!shouldUseSPM) {
       debug('Adding CocoaPods reference');

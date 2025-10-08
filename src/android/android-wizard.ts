@@ -17,6 +17,11 @@ import {
   propertiesCliSetupConfig,
 } from '../utils/clack';
 import { WizardOptions } from '../utils/types';
+import {
+  shouldPrompt,
+  getValueOrDefault,
+  QUIET_MODE_DEFAULTS,
+} from '../utils/quiet-mode';
 import { offerProjectScopedMcpConfig } from '../utils/clack/mcp-config';
 import * as codetools from './code-tools';
 import * as gradle from './gradle';
@@ -66,20 +71,39 @@ async function runAndroidWizardWithTelemetry(
     return;
   }
 
-  const appFile = await traceStep('Select App File', () =>
-    gradle.selectAppFile(buildGradleFiles),
-  );
+  const appFile = options.appBuildGradle
+    ? options.appBuildGradle
+    : await traceStep('Select App File', () =>
+        gradle.selectAppFile(buildGradleFiles, {
+          quiet: options.quiet,
+        }),
+      );
+
+  // Validate the file exists
+  if (!fs.existsSync(appFile)) {
+    clack.log.error(
+      `The specified build.gradle file does not exist: ${appFile}`,
+    );
+    await abort();
+    return;
+  }
 
   const { selectedProject, selfHosted, sentryUrl, authToken } =
     await getOrAskForProjectData(options, 'android');
 
   // Ask if user wants to enable Sentry Logs
-  const enableLogs = await abortIfCancelled(
-    clack.confirm({
-      message:
-        'Do you want to enable Logs? (See https://docs.sentry.io/platforms/android/logs/)',
-    }),
-  );
+  const enableLogs = shouldPrompt(options.enableLogs, options.quiet ?? false)
+    ? await abortIfCancelled(
+        clack.confirm({
+          message:
+            'Do you want to enable Logs? (See https://docs.sentry.io/platforms/android/logs/)',
+        }),
+      )
+    : getValueOrDefault(
+        options.enableLogs,
+        QUIET_MODE_DEFAULTS.enableLogs,
+        options.quiet ?? false,
+      ) ?? false;
   Sentry.setTag('enable-logs', enableLogs);
 
   if (enableLogs) {

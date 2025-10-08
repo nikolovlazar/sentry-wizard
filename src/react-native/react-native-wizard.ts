@@ -25,6 +25,11 @@ import {
   runPrettierIfInstalled,
 } from '../utils/clack';
 import { getPackageVersion, hasPackageInstalled } from '../utils/package-json';
+import {
+  shouldPrompt,
+  getValueOrDefault,
+  QUIET_MODE_DEFAULTS,
+} from '../utils/quiet-mode';
 import { getIssueStreamUrl } from '../utils/url';
 import { patchExpoAppConfig, printSentryExpoMigrationOutro } from './expo';
 import { addExpoEnvLocal } from './expo-env-file';
@@ -196,12 +201,21 @@ Or setup using ${chalk.cyan(
   }
 
   // Ask if user wants to enable the Feedback Widget
-  const enableFeedbackWidget = await abortIfCancelled(
-    clack.confirm({
-      message:
-        'Do you want to enable the Feedback Widget to collect feedback from your users? (See https://docs.sentry.io/platforms/react-native/user-feedback/)',
-    }),
-  );
+  const enableFeedbackWidget = shouldPrompt(
+    options.enableFeedbackWidget,
+    options.quiet ?? false,
+  )
+    ? await abortIfCancelled(
+        clack.confirm({
+          message:
+            'Do you want to enable the Feedback Widget to collect feedback from your users? (See https://docs.sentry.io/platforms/react-native/user-feedback/)',
+        }),
+      )
+    : getValueOrDefault(
+        options.enableFeedbackWidget,
+        QUIET_MODE_DEFAULTS.enableFeedbackWidget,
+        options.quiet ?? false,
+      ) ?? false;
   Sentry.setTag('enable-feedback-widget', enableFeedbackWidget);
 
   if (enableFeedbackWidget) {
@@ -211,12 +225,18 @@ Or setup using ${chalk.cyan(
   }
 
   // Ask if user wants to enable Logs
-  const enableLogs = await abortIfCancelled(
-    clack.confirm({
-      message:
-        'Do you want to enable Logs? (See https://docs.sentry.io/platforms/react-native/logs/)',
-    }),
-  );
+  const enableLogs = shouldPrompt(options.enableLogs, options.quiet ?? false)
+    ? await abortIfCancelled(
+        clack.confirm({
+          message:
+            'Do you want to enable Logs? (See https://docs.sentry.io/platforms/react-native/logs/)',
+        }),
+      )
+    : getValueOrDefault(
+        options.enableLogs,
+        QUIET_MODE_DEFAULTS.enableLogs,
+        options.quiet ?? false,
+      ) ?? false;
   Sentry.setTag('enable-logs', enableLogs);
 
   if (enableLogs) {
@@ -252,7 +272,10 @@ Or setup using ${chalk.cyan(
   if (fs.existsSync('ios')) {
     Sentry.setTag('patch-ios', true);
     await traceStep('patch-xcode-files', () =>
-      patchXcodeFiles(cliConfig, rnVersion),
+      patchXcodeFiles(cliConfig, rnVersion, {
+        quiet: options.quiet,
+        runPodInstall: options.runPodInstall,
+      }),
     );
   }
 
@@ -327,6 +350,7 @@ ${chalk.cyan(issuesStreamUrl)}`);
 async function patchXcodeFiles(
   config: RNCliSetupConfigContent,
   rnVersion: string | undefined,
+  options: { quiet?: boolean; runPodInstall?: boolean },
 ) {
   await addSentryCliConfig(config, {
     ...propertiesCliSetupConfig,
@@ -335,7 +359,13 @@ async function patchXcodeFiles(
     gitignore: false,
   });
 
-  if (platform() === 'darwin' && (await confirmPodInstall())) {
+  if (
+    platform() === 'darwin' &&
+    (await confirmPodInstall({
+      quiet: options.quiet,
+      runPodInstall: options.runPodInstall,
+    }))
+  ) {
     await traceStep('pod-install', () => podInstall('ios'));
   }
 
@@ -471,22 +501,37 @@ async function patchAndroidFiles(config: RNCliSetupConfigContent) {
   );
 }
 
-async function confirmPodInstall(): Promise<boolean> {
+async function confirmPodInstall(options?: {
+  quiet?: boolean;
+  runPodInstall?: boolean;
+}): Promise<boolean> {
   return traceStep('confirm-pod-install', async () => {
-    const continueWithPodInstall = await abortIfCancelled(
-      clack.select({
-        message: 'Do you want to run `pod install` now?',
-        options: [
-          {
-            value: true,
-            label: 'Yes',
-            hint: 'Recommended for smaller projects, this might take several minutes',
-          },
-          { value: false, label: `No, I'll do it later` },
-        ],
-        initialValue: true,
-      }),
-    );
+    let continueWithPodInstall: boolean;
+
+    if (shouldPrompt(options?.runPodInstall, options?.quiet ?? false)) {
+      continueWithPodInstall = await abortIfCancelled(
+        clack.select({
+          message: 'Do you want to run `pod install` now?',
+          options: [
+            {
+              value: true,
+              label: 'Yes',
+              hint: 'Recommended for smaller projects, this might take several minutes',
+            },
+            { value: false, label: `No, I'll do it later` },
+          ],
+          initialValue: true,
+        }),
+      );
+    } else {
+      continueWithPodInstall =
+        getValueOrDefault(
+          options?.runPodInstall,
+          QUIET_MODE_DEFAULTS.runPodInstall,
+          options?.quiet ?? false,
+        ) ?? false;
+    }
+
     Sentry.setTag('continue-with-pod-install', continueWithPodInstall);
     return continueWithPodInstall;
   });

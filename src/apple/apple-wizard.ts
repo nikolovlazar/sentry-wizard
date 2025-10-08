@@ -75,6 +75,8 @@ async function runAppleWizardWithTelementry(
   // Step - Set up Package Manager
   const { shouldUseSPM } = await configurePackageManager({
     projectDir,
+    quiet: options.quiet,
+    packageManager: options.packageManager,
   });
 
   // Step - Configure Xcode Project
@@ -115,6 +117,8 @@ async function runAppleWizardWithTelementry(
     projectDir,
     orgSlug: selectedProject.organization.slug,
     projectSlug: selectedProject.slug,
+    quiet: options.quiet,
+    configureFastlane: options.configureFastlane,
   });
 
   // Offer optional project-scoped MCP config for Sentry with org and project scope

@@ -220,33 +220,33 @@ const argv = yargs(hideBin(process.argv), process.cwd())
       type: 'boolean',
       describe: 'Enable user feedback widget - React Native only',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'run-pod-install': {
       type: 'boolean',
       describe: 'Run pod install for iOS - React Native only',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'package-manager': {
       type: 'string',
       describe: 'Package manager to use (spm, cocoapods) - iOS only',
       choices: ['spm', 'cocoapods'],
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'configure-fastlane': {
       type: 'boolean',
       describe:
         'Configure Fastlane lane for iOS debug symbols upload - iOS only',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
     'app-build-gradle': {
       type: 'string',
       describe: 'Path to app build.gradle file - Android only',
       default: undefined,
-      hidden: true,
+      hidden: false,
     },
 
     // Build tool flags

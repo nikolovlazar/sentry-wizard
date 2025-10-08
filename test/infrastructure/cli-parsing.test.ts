@@ -173,11 +173,26 @@ describe('CLI Flag Parsing', () => {
       expect(argv.enableFeedbackWidget).toBe(true);
     });
 
+    it('should parse --no-enable-feedback-widget', () => {
+      const argv = yargs(['--no-enable-feedback-widget']).option(
+        'enable-feedback-widget',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.enableFeedbackWidget).toBe(false);
+    });
+
     it('should parse --run-pod-install', () => {
       const argv = yargs(['--run-pod-install']).option('run-pod-install', {
         type: 'boolean',
       }).argv;
       expect(argv.runPodInstall).toBe(true);
+    });
+
+    it('should parse --no-run-pod-install', () => {
+      const argv = yargs(['--no-run-pod-install']).option('run-pod-install', {
+        type: 'boolean',
+      }).argv;
+      expect(argv.runPodInstall).toBe(false);
     });
 
     it('should parse --package-manager with valid choices', () => {
@@ -206,6 +221,14 @@ describe('CLI Flag Parsing', () => {
         { type: 'boolean' },
       ).argv;
       expect(argv.configureFastlane).toBe(true);
+    });
+
+    it('should parse --no-configure-fastlane', () => {
+      const argv = yargs(['--no-configure-fastlane']).option(
+        'configure-fastlane',
+        { type: 'boolean' },
+      ).argv;
+      expect(argv.configureFastlane).toBe(false);
     });
 
     it('should parse --app-build-gradle', () => {

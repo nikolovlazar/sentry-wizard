@@ -33,6 +33,7 @@ import { fetchSdkVersion } from '../utils/release-registry';
  */
 export async function selectAppFile(
   buildGradleFiles: string[],
+  options?: { quiet?: boolean },
 ): Promise<string> {
   const appFiles = [];
   for (let index = 0; index < buildGradleFiles.length; index++) {
@@ -45,9 +46,17 @@ export async function selectAppFile(
 
   if (appFiles.length === 0) {
     Sentry.setTag('custom-build-logic', true);
+
+    // In quiet mode, we can't prompt for manual input
+    if (options?.quiet) {
+      throw new Error(
+        'Unable to find app build.gradle file. Please specify with --app-build-gradle',
+      );
+    }
+
     const appFile = await abortIfCancelled(
       clack.text({
-        message: `Unable to find your app's directory. 
+        message: `Unable to find your app's directory.
         Please enter the relative path to your app's build.gradle file from the root project`,
         placeholder: 'app/build.gradle.kts',
         validate(value) {
@@ -65,6 +74,15 @@ export async function selectAppFile(
     appFile = appFiles[0];
   } else {
     Sentry.setTag('multiple-projects', true);
+
+    // In quiet mode with multiple files, fail with helpful error
+    if (options?.quiet) {
+      throw new Error(
+        `Multiple build.gradle files found. Please specify one with --app-build-gradle:\n` +
+          appFiles.map((f) => `  ${f}`).join('\n'),
+      );
+    }
+
     appFile = (
       await askForItemSelection(
         appFiles,

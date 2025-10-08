@@ -3,17 +3,27 @@ import clack from '@clack/prompts';
 import * as Sentry from '@sentry/node';
 import chalk from 'chalk';
 import { traceStep } from '../telemetry';
+import { abortIfCancelled } from '../utils/clack';
 import { debug } from '../utils/debug';
+import {
+  shouldPrompt,
+  getValueOrDefault,
+  QUIET_MODE_DEFAULTS,
+} from '../utils/quiet-mode';
 import * as fastlane from './fastlane';
 
 export async function configureFastlane({
   projectDir,
   orgSlug,
   projectSlug,
+  quiet,
+  configureFastlane: configureFastlaneFlag,
 }: {
   projectDir: string;
   orgSlug: string;
   projectSlug: string;
+  quiet?: boolean;
+  configureFastlane?: boolean;
 }) {
   debug(`Checking if Fastfile exists in directory: ${chalk.cyan(projectDir)}`);
   const isFastlaneAvailable = fastlane.fastFile(projectDir);
@@ -24,12 +34,27 @@ export async function configureFastlane({
     return;
   }
 
-  debug(`Fastfile found, asking user if they want to configure Fastlane`);
-  const shouldAddLane = await clack.confirm({
-    message:
-      'Found a Fastfile in your project. Do you want to configure a lane to upload debug symbols to Sentry?',
-  });
-  debug(`User wants to add lane: ${chalk.cyan(shouldAddLane.toString())}`);
+  let shouldAddLane: boolean;
+
+  if (shouldPrompt(configureFastlaneFlag, quiet ?? false)) {
+    debug(`Fastfile found, asking user if they want to configure Fastlane`);
+    shouldAddLane = await abortIfCancelled(
+      clack.confirm({
+        message:
+          'Found a Fastfile in your project. Do you want to configure a lane to upload debug symbols to Sentry?',
+      }),
+    );
+    debug(`User wants to add lane: ${chalk.cyan(shouldAddLane.toString())}`);
+  } else {
+    shouldAddLane =
+      getValueOrDefault(
+        configureFastlaneFlag,
+        QUIET_MODE_DEFAULTS.configureFastlane,
+        quiet ?? false,
+      ) ?? false;
+    debug(`Using flag/default for Fastlane: ${chalk.cyan(shouldAddLane.toString())}`);
+  }
+
   Sentry.setTag('fastlane-desired', shouldAddLane);
 
   if (shouldAddLane) {
