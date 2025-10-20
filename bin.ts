@@ -128,6 +128,17 @@ const argv = yargs(hideBin(process.argv), process.cwd())
       defaultDescription: 'Select self-hosted or SaaS during setup',
       type: 'boolean',
     },
+    'auth-token': {
+      type: 'string',
+      describe:
+        'Sentry auth token for API access (required in quiet mode)\nenv: SENTRY_AUTH_TOKEN',
+      default: undefined,
+    },
+    dsn: {
+      type: 'string',
+      describe: 'Sentry project DSN (required in quiet mode)',
+      default: undefined,
+    },
     s: {
       alias: 'signup',
       default: false,

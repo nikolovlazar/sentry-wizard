@@ -59,6 +59,17 @@ export type WizardOptions = {
   preSelectedProject?: PreselectedProject;
 
   /**
+   * Sentry auth token for API access. Required in quiet mode to bypass browser login.
+   * Can also be provided via SENTRY_AUTH_TOKEN environment variable.
+   */
+  authToken?: string;
+
+  /**
+   * Sentry project DSN. Required in quiet mode along with auth token.
+   */
+  dsn?: string;
+
+  /**
    * Force-install the SDK package to continue with the installation in case
    * any package manager checks are failing (e.g. peer dependency versions).
    *

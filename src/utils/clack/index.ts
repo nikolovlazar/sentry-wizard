@@ -1050,9 +1050,10 @@ export async function getOrAskForProjectData(
       selectedProject: options.preSelectedProject.project,
     };
   }
+
   const { url: sentryUrl, selfHosted } = await traceStep(
     'ask-self-hosted',
-    () => askForSelfHosted(options.url, options.saas, options.quiet),
+    () => askForSelfHosted(options.url, options.saas, options.quiet, options.dsn),
   );
 
   const { projects, apiKeys } = await traceStep('login', () =>
@@ -1063,6 +1064,9 @@ export async function getOrAskForProjectData(
       orgSlug: options.orgSlug,
       projectSlug: options.projectSlug,
       comingFrom: options.comingFrom,
+      quiet: options.quiet,
+      authToken: options.authToken,
+      dsn: options.dsn,
     }),
   );
 
@@ -1120,10 +1124,28 @@ async function askForSelfHosted(
   urlFromArgs?: string,
   saas?: boolean,
   quiet?: boolean,
+  dsn?: string,
 ): Promise<{
   url: string;
   selfHosted: boolean;
 }> {
+  // In quiet mode with DSN, extract URL from DSN
+  if (quiet && dsn) {
+    try {
+      const dsnUrl = new URL(dsn);
+      const extractedUrl = `${dsnUrl.protocol}//${dsnUrl.host}`;
+      const isSelfHosted = dsnUrl.host !== new URL(SAAS_URL).host;
+      Sentry.setTag('url', extractedUrl);
+      Sentry.setTag('self-hosted', isSelfHosted);
+      return { url: extractedUrl, selfHosted: isSelfHosted };
+    } catch (error) {
+      throw new Error(
+        `Invalid DSN format: ${dsn}\n` +
+          'DSN should be in format: https://public-key@host/project-id',
+      );
+    }
+  }
+
   if (saas) {
     Sentry.setTag('url', SAAS_URL);
     Sentry.setTag('self-hosted', false);
@@ -1131,14 +1153,14 @@ async function askForSelfHosted(
   }
 
   if (!urlFromArgs) {
-    // In quiet mode, require --url or --saas flag
+    // In quiet mode, require --url, --saas, or --dsn
     if (quiet) {
       throw new Error(
-        'The --url flag is required in quiet mode.\n' +
+        'The --url flag (or --dsn) is required in quiet mode.\n' +
           'Provide your Sentry instance URL:\n' +
           '  --url https://sentry.io (for SaaS)\n' +
           '  --url https://your-sentry-instance.com (for self-hosted)\n' +
-          'Or use --saas as a shortcut for https://sentry.io',
+          'Or provide --dsn which contains the URL',
       );
     }
 
@@ -1202,6 +1224,48 @@ async function askForSelfHosted(
 }
 
 /**
+ * Constructs project data for quiet mode when auth token and DSN are provided.
+ * This bypasses the browser login flow.
+ */
+async function constructProjectDataForQuietMode(params: {
+  url: string;
+  orgSlug: string;
+  projectSlug: string;
+  authToken: string;
+  dsn: string;
+}): Promise<WizardProjectData> {
+  const { url, orgSlug, projectSlug, authToken, dsn } = params;
+
+  Sentry.setTag('quiet-mode-auth', true);
+
+  // Construct project data with the provided information
+  // We use placeholder IDs and names since they're not critical for SDK setup
+  const projectData: SentryProjectData = {
+    id: 'quiet-mode-project-id',
+    slug: projectSlug,
+    organization: {
+      id: 'quiet-mode-org-id',
+      name: orgSlug, // Use slug as name
+      slug: orgSlug,
+    },
+    keys: [
+      {
+        dsn: {
+          public: dsn,
+        },
+      },
+    ],
+  };
+
+  return {
+    projects: [projectData],
+    apiKeys: {
+      token: authToken,
+    },
+  };
+}
+
+/**
  * Exported for testing
  */
 export async function askForWizardLogin(options: {
@@ -1220,16 +1284,64 @@ export async function askForWizardLogin(options: {
   orgSlug?: string;
   projectSlug?: string;
   comingFrom?: string;
+  quiet?: boolean;
+  authToken?: string;
+  dsn?: string;
 }): Promise<WizardProjectData> {
-  const { orgSlug, projectSlug, url, platform, promoCode, comingFrom } =
-    options;
+  const {
+    orgSlug,
+    projectSlug,
+    url,
+    platform,
+    promoCode,
+    comingFrom,
+    quiet,
+    authToken,
+    dsn,
+  } = options;
 
   Sentry.setTag('has-promo-code', !!promoCode);
 
   const projectAndOrgPreselected = !!(orgSlug && projectSlug);
 
+  // In quiet mode with org/project/authToken/dsn, skip browser login
+  if (quiet && projectAndOrgPreselected && authToken && dsn) {
+    return constructProjectDataForQuietMode({
+      url,
+      orgSlug: orgSlug!,
+      projectSlug: projectSlug!,
+      authToken,
+      dsn,
+    });
+  }
+
+  // In quiet mode validation - require all necessary flags
+  if (quiet) {
+    const missingFlags: string[] = [];
+    if (!orgSlug) missingFlags.push('--org');
+    if (!projectSlug) missingFlags.push('--project');
+    if (!authToken) missingFlags.push('--auth-token');
+    if (!dsn) missingFlags.push('--dsn');
+
+    if (missingFlags.length > 0) {
+      throw new Error(
+        `The following flags are required in quiet mode: ${missingFlags.join(', ')}\n\n` +
+          'Example usage:\n' +
+          '  --org my-org --project my-project \\\n' +
+          '  --auth-token sntrys_YOUR_TOKEN \\\n' +
+          '  --dsn https://public-key@sentry.io/project-id\n\n' +
+          'Get your auth token at: ' +
+          url +
+          'settings/account/api/auth-tokens/\n' +
+          'Get your DSN at: ' +
+          url +
+          'organizations/YOUR_ORG/projects/YOUR_PROJECT/keys/',
+      );
+    }
+  }
+
   const hasSentryAccount =
-    projectAndOrgPreselected || (await askHasSentryAccount());
+    projectAndOrgPreselected || (await askHasSentryAccount(quiet));
 
   Sentry.setTag('already-has-sentry-account', hasSentryAccount);
 
@@ -1348,7 +1460,12 @@ async function makeInitialWizardHashRequest(url: string): Promise<string> {
   return 'invalid hash';
 }
 
-async function askHasSentryAccount(): Promise<boolean> {
+async function askHasSentryAccount(quiet?: boolean): Promise<boolean> {
+  // In quiet mode, skip this question (assume yes if we got here)
+  if (quiet) {
+    return true;
+  }
+
   const hasSentryAccount = await clack.confirm({
     message: 'Do you already have a Sentry account?',
   });
